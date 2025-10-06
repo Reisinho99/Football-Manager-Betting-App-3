@@ -49,6 +49,8 @@ export default function MatchCard({ match, onRefresh }: MatchCardProps) {
   const homeTeam = match.homeTeam;
   const awayTeam = match.awayTeam;
   const markets = match.markets;
+  const liveMinuteLabel = match.liveStatusText ?? (typeof match.liveMinute === "number" ? `${match.liveMinute}'` : null);
+  const lastUpdateLabel = match.liveLastUpdate ? formatDateTime(match.liveLastUpdate) : null;
 
   // Get home, draw, away markets (1, X, 2)
   const homeMarket = markets.find(m => m.type === "1");
@@ -186,9 +188,22 @@ export default function MatchCard({ match, onRefresh }: MatchCardProps) {
                 {getStatusLabel(match.status)}
               </span>
             )}
+            {match.status === "LIVE" && liveMinuteLabel && (
+              <span className="ml-2 px-2 py-0.5 bg-red-500 text-white text-xs rounded font-semibold">
+                {liveMinuteLabel}
+              </span>
+            )}
             {match.isCustom && (
               <span className="ml-2 px-2 py-0.5 bg-yellow-500 text-white text-xs rounded">
                 Custom
+              </span>
+            )}
+            {match.liveSource && (
+              <span
+                className="ml-2 px-2 py-0.5 bg-blue-600/90 text-white text-xs rounded"
+                title={`Live data source: ${match.liveSource}`}
+              >
+                Live Feed
               </span>
             )}
           </div>
@@ -235,7 +250,7 @@ export default function MatchCard({ match, onRefresh }: MatchCardProps) {
 
         <div className="flex justify-between items-center">
           <div className="flex items-center flex-1">
-            <TeamEmblem 
+            <TeamEmblem
               team={{
                 id: match.homeTeam?.id || 0,
                 name: match.homeTeam?.name || match.homeTeamName || "Unknown",
@@ -244,9 +259,9 @@ export default function MatchCard({ match, onRefresh }: MatchCardProps) {
                 league: match.homeTeam?.league || "",
                 logo: match.homeTeamLogo || match.homeTeam?.logo || null
               }}
-              teamName={match.homeTeam?.name || match.homeTeamName} 
-              showName={true} 
-              size="md" 
+              teamName={match.homeTeam?.name ?? match.homeTeamName ?? undefined}
+              showName={true}
+              size="md"
             />
             <div className="ml-1 text-xs text-muted-foreground">Home</div>
           </div>
@@ -260,11 +275,17 @@ export default function MatchCard({ match, onRefresh }: MatchCardProps) {
             {match.status === "UPCOMING" && (
               <div className="text-xs text-gray-500">{getStatusLabel(match.status)}</div>
             )}
+            {match.status === "LIVE" && liveMinuteLabel && (
+              <div className="text-xs text-red-600 font-semibold mt-1">{liveMinuteLabel}</div>
+            )}
+            {lastUpdateLabel && (
+              <div className="text-[11px] text-muted-foreground mt-1">Updated {lastUpdateLabel}</div>
+            )}
           </div>
 
           <div className="flex items-center flex-1 justify-end">
             <div className="mr-1 text-xs text-muted-foreground text-right">Away</div>
-            <TeamEmblem 
+            <TeamEmblem
               team={{
                 id: match.awayTeam?.id || 0,
                 name: match.awayTeam?.name || match.awayTeamName || "Unknown",
@@ -273,10 +294,10 @@ export default function MatchCard({ match, onRefresh }: MatchCardProps) {
                 league: match.awayTeam?.league || "",
                 logo: match.awayTeamLogo || match.awayTeam?.logo || null
               }}
-              teamName={match.awayTeam?.name || match.awayTeamName} 
-              showName={true} 
+              teamName={match.awayTeam?.name ?? match.awayTeamName ?? undefined}
+              showName={true}
               namePosition="right"
-              size="md" 
+              size="md"
             />
           </div>
         </div>

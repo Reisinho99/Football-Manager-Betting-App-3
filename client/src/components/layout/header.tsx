@@ -12,7 +12,7 @@ interface HeaderProps {
 export default function Header({ onMenuClick }: HeaderProps) {
   const [bettingSlipOpen, setBettingSlipOpen] = useState(false);
   
-  const { data: balanceData } = useQuery({
+  const { data: balanceData } = useQuery<{ balance: number }>({
     queryKey: ['/api/balance'],
     staleTime: 60000, // 1 minute
   });

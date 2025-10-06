@@ -20,7 +20,7 @@ export default function BettingSlip({ open, onClose }: BettingSlipProps) {
   const queryClient = useQueryClient();
   
   // Get user balance
-  const { data: balanceData } = useQuery({
+  const { data: balanceData } = useQuery<{ balance: number }>({
     queryKey: ['/api/balance'],
   });
   

@@ -23,11 +23,13 @@ export interface IStorage {
   getLeagues(): Promise<League[]>;
   getLeaguesByCountry(country: string): Promise<League[]>;
   getLeague(id: number): Promise<League | undefined>;
+  findLeagueByName(name: string): Promise<League | undefined>;
   createLeague(league: InsertLeague): Promise<League>;
 
   // Teams
   getTeams(): Promise<Team[]>;
   getTeam(id: number): Promise<Team | undefined>;
+  findTeamByName(name: string): Promise<Team | undefined>;
   getTeamsByCountry(country: string): Promise<Team[]>;
   createTeam(team: InsertTeam): Promise<Team>;
   updateTeamLogo(teamId: number, logo: string): Promise<Team | undefined>;
@@ -149,11 +151,18 @@ export class MemStorage implements IStorage {
     return this.leagues.get(id);
   }
 
+  async findLeagueByName(name: string): Promise<League | undefined> {
+    const normalized = name.trim().toLowerCase();
+    return Array.from(this.leagues.values()).find(
+      (league) => league.name.trim().toLowerCase() === normalized
+    );
+  }
+
   async createLeague(insertLeague: InsertLeague): Promise<League> {
     const id = this.currentLeagueID++;
-    const league: League = { 
-      ...insertLeague, 
-      id, 
+    const league: League = {
+      ...insertLeague,
+      id,
       isActive: insertLeague.isActive !== undefined ? insertLeague.isActive : true 
     };
     this.leagues.set(id, league);
@@ -167,6 +176,13 @@ export class MemStorage implements IStorage {
 
   async getTeam(id: number): Promise<Team | undefined> {
     return this.teams.get(id);
+  }
+
+  async findTeamByName(name: string): Promise<Team | undefined> {
+    const normalized = name.trim().toLowerCase();
+    return Array.from(this.teams.values()).find(
+      (team) => team.name.trim().toLowerCase() === normalized
+    );
   }
 
   async getTeamsByCountry(country: string): Promise<Team[]> {
@@ -268,8 +284,8 @@ export class MemStorage implements IStorage {
       awayTeamName: insertMatch.awayTeamName
     });
 
-    const match: Match = { 
-      ...insertMatch, 
+    const match: Match = {
+      ...insertMatch,
       id,
       status: insertMatch.status || 'UPCOMING',
       homeTeamId: insertMatch.homeTeamId || null,
@@ -278,6 +294,8 @@ export class MemStorage implements IStorage {
       awayTeamName: insertMatch.awayTeamName || null,
       homeScore: insertMatch.homeScore || null,
       awayScore: insertMatch.awayScore || null,
+      htHomeScore: insertMatch.htHomeScore ?? null,
+      htAwayScore: insertMatch.htAwayScore ?? null,
       isCustom: insertMatch.isCustom || false,
       homeTeamLogo: insertMatch.homeTeamLogo || null,
       awayTeamLogo: insertMatch.awayTeamLogo || null
@@ -308,8 +326,8 @@ export class MemStorage implements IStorage {
       status,
       homeScore: homeScore !== undefined ? homeScore : match.homeScore,
       awayScore: awayScore !== undefined ? awayScore : match.awayScore,
-      htHomeScore: htHomeScore !== undefined ? htHomeScore : match.htHomeScore,
-      htAwayScore: htAwayScore !== undefined ? htAwayScore : match.htAwayScore
+      htHomeScore: htHomeScore !== undefined ? htHomeScore : (match.htHomeScore ?? null),
+      htAwayScore: htAwayScore !== undefined ? htAwayScore : (match.htAwayScore ?? null)
     };
 
     this.matches.set(id, updatedMatch);
