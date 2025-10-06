@@ -17,7 +17,7 @@ export default function BetHistory() {
     queryKey: ['/api/bets'],
   });
 
-  const handleScoreChange = (matchId: number, type: "home" | "away", score: number) => {
+  const handleScoreChange = (matchId: number, type: "home" | "away", score: number | undefined) => {
     const updatedBets = bets.map(bet => ({
       ...bet,
       selections: bet.selections.map(selection => {
@@ -28,7 +28,7 @@ export default function BetHistory() {
               ...selection.market,
               match: {
                 ...selection.market.match,
-                [type === "home" ? "homeScore" : "awayScore"]: score
+                [type === "home" ? "homeScore" : "awayScore"]: score ?? null
               }
             }
           };
@@ -37,7 +37,7 @@ export default function BetHistory() {
       })
     }));
     // Atualizar o estado local dos resultados
-    queryClient.setQueryData(['/api/bets'], updatedBets);
+    queryClient.setQueryData<BetWithSelections[]>(['/api/bets'], updatedBets);
   };
 
   const checkBetResult = (bet: BetWithSelections): "WON" | "LOST" => {
@@ -46,9 +46,12 @@ export default function BetHistory() {
       const marketType = selection.market.type;
       
       // Verificar se os scores foram definidos
-      if (match.homeScore === undefined || match.awayScore === undefined) return false;
+      const homeScore = match.homeScore;
+      const awayScore = match.awayScore;
 
-      const goalDifference = match.homeScore - match.awayScore;
+      if (homeScore == null || awayScore == null) return false;
+
+      const goalDifference = homeScore - awayScore;
 
       switch (marketType) {
         case "1": // Vitória Casa (V1)
@@ -68,9 +71,9 @@ export default function BetHistory() {
     if (!bet) return;
 
     // Verificar se todos os jogos têm resultados
-    const hasAllScores = bet.selections.every(s => 
-      s.market.match.homeScore !== undefined && 
-      s.market.match.awayScore !== undefined
+    const hasAllScores = bet.selections.every(s =>
+      s.market.match.homeScore != null &&
+      s.market.match.awayScore != null
     );
 
     if (!hasAllScores) {

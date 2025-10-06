@@ -189,10 +189,10 @@ export interface MatchWithTeamsAndMarkets {
   id: number;
   homeTeam?: Team;
   awayTeam?: Team;
-  homeTeamName?: string;
-  awayTeamName?: string;
-  homeTeamLogo?: string;
-  awayTeamLogo?: string;
+  homeTeamName?: string | null;
+  awayTeamName?: string | null;
+  homeTeamLogo?: string | null;
+  awayTeamLogo?: string | null;
   league: League;
   startTime: Date;
   homeScore: number | null;
@@ -202,6 +202,22 @@ export interface MatchWithTeamsAndMarkets {
   status: string;
   isCustom: boolean;
   markets: Market[];
+  /**
+   * Optional live minute sent by real-time integrations (e.g. Football Manager 2024).
+   */
+  liveMinute?: number | null;
+  /**
+   * Human readable status coming from the live feed (e.g. "45+2' HT").
+   */
+  liveStatusText?: string | null;
+  /**
+   * Source describing where the live update originated.
+   */
+  liveSource?: string | null;
+  /**
+   * ISO timestamp indicating when we last received a live update for this match.
+   */
+  liveLastUpdate?: string | null;
 }
 
 export interface BetWithSelections {

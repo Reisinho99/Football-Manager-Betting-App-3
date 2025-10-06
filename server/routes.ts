@@ -1,13 +1,16 @@
 import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { 
-  insertMatchSchema, 
-  insertMarketSchema, 
-  insertBetSchema, 
-  insertBetSelectionSchema
+import {
+  insertMatchSchema,
+  insertMarketSchema,
+  insertBetSchema,
+  insertBetSelectionSchema,
+  insertLeagueSchema
 } from "@shared/schema";
 import { z } from "zod";
+import { broadcastMatchRemoval, broadcastMatchSnapshot } from "./realtime";
+import { fmIntegration, fmMatchUpdateSchema } from "./integrations/fm24";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const apiRouter = express.Router();
@@ -212,6 +215,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      await broadcastMatchSnapshot(match.id, { liveSource: match.isCustom ? "Manual" : null });
+
       res.status(201).json(match);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -239,6 +244,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!match) {
         return res.status(404).json({ message: "Match not found" });
       }
+
+      await broadcastMatchSnapshot(id);
 
       res.json(match);
     } catch (error) {
@@ -276,9 +283,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.resolveBetsForMatch(id);
       }
 
+      await broadcastMatchSnapshot(id);
+
       res.json(match);
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // POST /api/integrations/fm24/match-update - Receive realtime updates from FM24 bridge
+  apiRouter.post("/integrations/fm24/match-update", async (req, res) => {
+    try {
+      const payload = fmMatchUpdateSchema.parse(req.body);
+      const result = await fmIntegration.processMatchUpdate(payload);
+
+      res.json({ success: true, matchId: result.matchId });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid FM24 payload", errors: error.errors });
+      }
+
+      console.error("FM24 integration error", error);
+      res.status(500).json({ message: "Failed to process FM24 update" });
     }
   });
 
@@ -295,6 +321,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Match not found" });
       }
 
+      broadcastMatchRemoval(id);
+      fmIntegration.forgetMatch(id);
+
       res.status(200).json({ message: "Match deleted successfully" });
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
@@ -306,6 +335,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const marketData = insertMarketSchema.parse(req.body);
       const market = await storage.createMarket(marketData);
+
+      await broadcastMatchSnapshot(market.matchId);
 
       res.status(201).json(market);
     } catch (error) {
@@ -333,6 +364,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!market) {
         return res.status(404).json({ message: "Market not found" });
       }
+
+      await broadcastMatchSnapshot(market.matchId);
 
       res.json(market);
     } catch (error) {

@@ -5,11 +5,14 @@ import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { useRealtimeMatches } from "@/hooks/use-realtime";
 
 export default function MatchList() {
   const [activeTab, setActiveTab] = useState("ALL");
   const [categoryTab, setCategoryTab] = useState("ALL");
   const [matchStatusFilter, setMatchStatusFilter] = useState("all");
+
+  useRealtimeMatches();
   
   const { data: matches = [], isLoading, refetch } = useQuery<MatchWithTeamsAndMarkets[]>({
     queryKey: ['/api/matches'],
